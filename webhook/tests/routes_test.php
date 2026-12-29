@@ -85,16 +85,54 @@ $http = static function (bool $enabled, array $requests) use ($root, $spool): ar
     return $out;
 };
 
-[$docs, $json, $health, $event, $unknown] = $http(true, [['GET', '/'], ['GET', '/openapi.json'], ['GET', '/health'], ['POST', '/webhook/ifood'], ['POST', '/nada']]);
+[$docs, $json, $event] = $http(true, [['GET', '/'], ['GET', '/openapi.json'], ['POST', '/webhook/ifood']]);
 $check($docs[0] === 200 && str_contains($docs[1], '/webhook/ifood') && str_contains($docs[1], '<h1>'), 'raiz mostra a documentação');
 $check($json[0] === 200 && isset(json_decode($json[1], true)['paths']), '/openapi.json');
-$check($health[0] === 200, '/health 200');
 $check($event[0] === 202 && str_contains($event[1], '"spooled":true') && count(glob("$spool/*.json") ?: []) === 1, 'POST por HTTP é guardado');
-$check($unknown[0] === 404, 'rota desconhecida 404');
 
 [$docs, $event] = $http(false, [['GET', '/'], ['POST', '/webhook/ifood']]);
 $check($docs[0] === 200, 'documentação no ar com o receptor desligado');
 $check($event[0] === 503, 'receptor desligado responde 503');
+
+// A lista de rotas do host é exatamente esta: webhooks, raiz e documentação.
+$expectedRoutes = [
+    'GET /', 'GET /docs', 'GET /openapi.json',
+    'POST /webhook/ifood', 'POST /webhook/99food',
+    'POST /oauth/mercadolivre/notifications', 'POST /{appDomain}/oauth/mercadolivre/notifications',
+    'POST /webhook/uber',
+    'GET /webhook/whatsapp', 'POST /webhook/whatsapp', 'GET /webhook/whatsapp-cloud', 'POST /webhook/whatsapp-cloud',
+    'POST /webhook/github', 'POST /github/webhook', 'POST /oauth/github/notifications',
+    'POST /webhook/asaas/return/{id}', 'POST /webhook/clicksign',
+];
+$routesList = require $root . '/public/routes.php';
+$check($routesList === $expectedRoutes, 'routes.php não tem rota fora da lista de webhook + raiz/docs');
+
+$documented = [];
+foreach ($spec['paths'] as $path => $operations) {
+    foreach (array_keys($operations) as $verb) {
+        $documented[] = strtoupper($verb) . ' ' . $path;
+    }
+}
+$webhooks = array_values(array_diff($expectedRoutes, ['GET /', 'GET /docs', 'GET /openapi.json']));
+sort($documented);
+sort($webhooks);
+$check($documented === $webhooks, 'a documentação tem só (e todas) as rotas de webhook');
+
+$foreign = ['/users', '/people', '/orders', '/products', '/integrations', '/invoices', '/token', '/mcp', '/oauth/authorize',
+    '/oauth/mercadolivre/return', '/notifications', '/health', '/index.php', '/webhook/N8N', '/webhook/transcription',
+    '/webhook/health/ifood', '/webhook/internal/v1/batch', '/integrations/trello/webhook', '/docs.jsonopenapi', '/contexts/Entrypoint'];
+$requests = [];
+foreach ($foreign as $path) {
+    $requests[] = ['GET', $path];
+    $requests[] = ['POST', $path];
+}
+$leaks = [];
+foreach ($http(true, $requests) as $i => [$status]) {
+    if ($status !== 404) {
+        $leaks[] = implode(' ', $requests[$i]) . " => $status";
+    }
+}
+$check($leaks === [], 'endpoints da API respondem 404 ' . implode(', ', $leaks));
 
 array_map('unlink', glob("$spool/*") ?: []);
 @rmdir($spool);
