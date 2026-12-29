@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+// Rotas de webhook com um Firestore falso (em memória) e por HTTP real (php -S + spool).
+// Sem Composer: php webhook/tests/routes_test.php (depois de scripts/fetch-receiver.sh).
+
+$root = dirname(__DIR__);
+require $root . '/receiver/src/Receiver.php';
+require $root . '/receiver/src/Firestore.php';
+
+$failures = 0;
+$check = static function (bool $ok, string $label) use (&$failures): void {
+    echo ($ok ? 'ok   ' : 'FAIL ') . $label . "\n";
+    $failures += $ok ? 0 : 1;
+};
+
+$fake = new class () {
+    /** @var array<string, array> */
+    public array $documents = [];
+
+    public function write(string $provider, string $id, array $document): void
+    {
+        WebhookReceiver\Firestore::fields($document); // o documento precisa ser serializável
+        $this->documents["webhooks/$provider/events/$id"] = $document;
+    }
+};
+$receiver = new WebhookReceiver\Receiver($fake->write(...), static fn (string $name): string => '');
+
+$routes = [
+    '/webhook/ifood' => ['ifood', 202],
+    '/webhook/99food' => ['food99', 200],
+    '/oauth/mercadolivre/notifications' => ['mercadolivre', 200],
+    '/app.example.com/oauth/mercadolivre/notifications' => ['mercadolivre', 200],
+    '/webhook/uber' => ['uber', 200],
+    '/webhook/whatsapp' => ['whatsapp', 200],
+    '/webhook/whatsapp-cloud' => ['whatsapp_cloud', 200],
+    '/webhook/github' => ['github', 200],
+    '/github/webhook' => ['github', 200],
+    '/oauth/github/notifications' => ['github', 200],
+    '/webhook/asaas/return/123' => ['asaas', 202],
+    '/webhook/clicksign' => ['clicksign', 200],
+];
+foreach ($routes as $path => [$provider, $expected]) {
+    [$status, $body] = $receiver->handle('POST', $path, '', ['content-type' => 'application/json'], '{"test":true}');
+    $stored = $fake->documents["webhooks/$provider/events/" . ($body['id'] ?? '')] ?? null;
+    $check($status === $expected && ($stored['path'] ?? null) === $path && $stored['body'] === '{"test":true}', "grava $path -> $provider ($status)");
+}
+
+$spec = json_decode((string) file_get_contents($root . '/public/openapi.json'), true);
+foreach ($spec['paths'] as $path => $operations) {
+    if (isset($operations['post'])) {
+        $sample = strtr($path, ['{appDomain}' => 'app.example.com', '{id}' => '123']);
+        $check(WebhookReceiver\Receiver::provider('POST', $sample) !== null, "documentada e atendida: $path");
+    }
+}
+foreach (array_keys(WebhookReceiver\Receiver::ROUTES) as $pattern) {
+    $documented = false;
+    foreach (array_keys($spec['paths']) as $path) {
+        $documented = $documented || preg_match($pattern, strtr($path, ['{appDomain}' => 'x', '{id}' => '1'])) === 1;
+    }
+    $check($documented, "atendida e documentada: $pattern");
+}
+
+// HTTP real: sem credencial o Firestore falha e o evento vai para o spool (disco) com 2xx.
+$spool = sys_get_temp_dir() . '/webhook-spool-' . bin2hex(random_bytes(6));
+$http = static function (bool $enabled, array $requests) use ($root, $spool): array {
+    $port = random_int(20000, 40000);
+    $env = ['PATH' => (string) getenv('PATH'), 'WEBHOOK_RECEIVER_ENABLED' => $enabled ? '1' : '0', 'WEBHOOK_SPOOL_DIR' => $spool, 'WEBHOOK_RECEIVER_CONFIG' => '/nonexistent'];
+    $server = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", $root . '/public/index.php'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, $root, $env);
+    for ($i = 0; $i < 100 && !@fsockopen('127.0.0.1', $port); ++$i) {
+        usleep(50000);
+    }
+    $out = [];
+    foreach ($requests as [$method, $path]) {
+        $body = file_get_contents("http://127.0.0.1:$port$path", false, stream_context_create(['http' => [
+            'method' => $method, 'ignore_errors' => true, 'header' => 'Content-Type: application/json', 'content' => $method === 'POST' ? '{"test":1}' : '',
+        ]]));
+        preg_match('#\s(\d{3})#', $http_response_header[0], $m);
+        $out[] = [(int) $m[1], (string) $body];
+    }
+    proc_terminate($server);
+    proc_close($server);
+
+    return $out;
+};
+
+[$docs, $json, $health, $event, $unknown] = $http(true, [['GET', '/'], ['GET', '/openapi.json'], ['GET', '/health'], ['POST', '/webhook/ifood'], ['POST', '/nada']]);
+$check($docs[0] === 200 && str_contains($docs[1], '/webhook/ifood') && str_contains($docs[1], '<h1>'), 'raiz mostra a documentação');
+$check($json[0] === 200 && isset(json_decode($json[1], true)['paths']), '/openapi.json');
+$check($health[0] === 200, '/health 200');
+$check($event[0] === 202 && str_contains($event[1], '"spooled":true') && count(glob("$spool/*.json") ?: []) === 1, 'POST por HTTP é guardado');
+$check($unknown[0] === 404, 'rota desconhecida 404');
+
+[$docs, $event] = $http(false, [['GET', '/'], ['POST', '/webhook/ifood']]);
+$check($docs[0] === 200, 'documentação no ar com o receptor desligado');
+$check($event[0] === 503, 'receptor desligado responde 503');
+
+array_map('unlink', glob("$spool/*") ?: []);
+@rmdir($spool);
+exit($failures === 0 ? 0 : 1);

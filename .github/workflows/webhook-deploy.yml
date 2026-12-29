@@ -1,0 +1,49 @@
+name: Deploy webhook (Locaweb)
+
+# Só manual. Segredos WEBHOOK_* são do próprio repositório; nunca usar os segredos da organização.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webhook-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+      - run: sh webhook/scripts/test.sh
+      - run: sh webhook/scripts/package.sh "$RUNNER_TEMP/pkg"
+      - name: Enviar
+        env:
+          HOST: ${{ secrets.WEBHOOK_DEPLOY_HOST }}
+          USER_NAME: ${{ secrets.WEBHOOK_DEPLOY_USER }}
+          LFTP_PASSWORD: ${{ secrets.WEBHOOK_DEPLOY_PASSWORD }}
+          PROTOCOL: ${{ vars.WEBHOOK_DEPLOY_PROTOCOL || 'ftps' }}
+          HOME_DIR: ${{ vars.WEBHOOK_DEPLOY_HOME || '.' }}
+        run: |
+          set -eu
+          test -n "$HOST" && test -n "$USER_NAME" && test -n "$LFTP_PASSWORD" || { echo "Faltam os segredos WEBHOOK_DEPLOY_*"; exit 1; }
+          case "$PROTOCOL" in
+            ftps) url="ftp://$HOST"; opts="set ftp:ssl-force true; set ftp:ssl-protect-data true;" ;;
+            sftp) url="sftp://$HOST"; opts="set sftp:auto-confirm yes;" ;;
+            *) echo "WEBHOOK_DEPLOY_PROTOCOL deve ser ftps ou sftp"; exit 1 ;;
+          esac
+          sudo apt-get install -y -qq lftp >/dev/null
+          # Sem --delete: config.php, secrets/ e spool/ ficam no servidor.
+          lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit true; $opts mirror -R --no-perms '$RUNNER_TEMP/pkg' '$HOME_DIR'; bye"
+      - name: Conferir
+        if: vars.WEBHOOK_PUBLIC_URL != ''
+        env:
+          URL: ${{ vars.WEBHOOK_PUBLIC_URL }}
+        run: curl -fsS --retry 3 "$URL/" | grep -q '/webhook/ifood'

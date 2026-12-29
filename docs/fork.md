@@ -1,0 +1,61 @@
+# webhook-community: fork da api-community para webhook.controleonline.com
+
+Fork real (GitHub) de `ControleOnline/api-community`. Só recebe webhook, grava no Firebase
+(`controleonline-integrations`, `webhooks/{provedor}/events/{id}`) e mostra a documentação na raiz.
+O processamento é do worker, pela API (`POST /webhook/internal/v1/batch`).
+
+## O que é do fork (o resto é a api-community, sem alteração)
+
+| Caminho | O que é |
+|---|---|
+| `webhook/` | o serviço: `composer.json`, front controller, documentação, testes, scripts |
+| `.github/workflows/sync-upstream.yml`, `webhook-ci.yml`, `webhook-deploy.yml` | sync, CI e deploy |
+| `docs/fork.md` | este arquivo |
+
+Removidos: `deploy.yml`, `integration-source-gate.yml` e `pull-request-checks.yml`. **Não trazer de volta:**
+o repositório enxerga os segredos da organização e o `deploy.yml` publicaria nos servidores da API.
+Nada do código da api-community é instalado nem publicado; o `composer.json` da raiz não é usado.
+
+## Módulos
+
+`webhook/composer.json`: PHP >= 8.1 com `curl`, `json`, `mbstring` e `openssl`. Sem pacotes, sem banco.
+
+- Receptor: fonte única em `api-platform-integration/webhook-receiver/`, baixado no commit de
+  `webhook/receiver.ref` (`sh webhook/scripts/fetch-receiver.sh`). Mudança no receptor é feita lá.
+  `controleonline/integration` não entra por Composer porque traria `common`, `mcp`, Doctrine e banco.
+- Documentação: `webhook/public/openapi.json` (gerado por `webhook/scripts/openapi.py`) renderizada em PHP.
+  Sem Symfony nem API Platform: para listar rotas fixas eles só trariam `vendor/`, PHP 8.5 e mais
+  pontos de falha num serviço que não pode parar. O CI falha se uma rota atendida não estiver documentada.
+
+## Atualização automática
+
+`sync-upstream.yml` (de hora em hora e manual) roda `webhook/scripts/sync-upstream.sh`:
+merge da api-community (dev→dev, master→master), atualiza `receiver.ref` quando o receptor muda na master
+da integração, roda os testes e só então faz push. Conflito vira PR a partir de `automation/sync-<branch>`.
+
+Commits da api-community que mexem em `.github/workflows` não passam com o token padrão do Actions:
+nesse caso o job falha e é preciso o segredo `SYNC_TOKEN` (token com Contents, Pull requests e Workflows
+só neste repositório). Workflow novo do fork precisa entrar na lista `KEEP` do script.
+
+## Publicação na Locaweb (site webhook.controleonline.com, PHP)
+
+Layout no site: `public_html/` (só `index.php` e `.htaccess`), e **fora do docroot** `webhook/`,
+`webhook-receiver/`, `config.php`, `secrets/`, `spool/`. Se não der para gravar acima do docroot, parar.
+
+1. Painel: PHP 8.1 ou mais novo com `curl`, `openssl`, `mbstring`; `mod_rewrite`; certificado do host.
+2. Repositório → Settings → Secrets and variables → Actions:
+   segredos `WEBHOOK_DEPLOY_HOST`, `WEBHOOK_DEPLOY_USER`, `WEBHOOK_DEPLOY_PASSWORD`;
+   variáveis `WEBHOOK_DEPLOY_PROTOCOL` (`ftps` ou `sftp`), `WEBHOOK_DEPLOY_HOME` (pasta acima de
+   `public_html`) e, depois do DNS, `WEBHOOK_PUBLIC_URL`.
+3. Actions → "Deploy webhook (Locaweb)" → Run workflow na `master`.
+4. No servidor, uma vez: copiar `config.example.php` para `config.php` (chmod 600) e preencher;
+   `secrets/webhook-writer.json` (conta de serviço só com "Cloud Datastore User", chmod 600);
+   `WHATSAPP_CLOUD_VERIFY_TOKEN` igual ao da API; começar com `WEBHOOK_RECEIVER_ENABLED = '0'`.
+5. Cron de 1 minuto: `php <home>/webhook-receiver/bin/drain-spool.php`.
+6. Testar pela URL temporária: `/` mostra a documentação; com `ENABLED=1`, `/health` 200; um `POST`
+   em `/webhook/github` responde sem `"spooled"` e o documento aparece no Firestore; `spool/` vazio.
+7. Virada de DNS e ordem completa: `api-platform-integration/docs/technical/webhook-deploy-locaweb.md`, seção 6.
+   Voltar atrás: apontar o DNS de volta para o proxy no VPS.
+
+As rotas `/webhook/health/ifood`, `/webhook/health/99food`, `/webhook/transcription`, `/webhook/N8N` e
+`/integrations/trello/webhook` não existem aqui (404): conferir quem usa antes da virada.
