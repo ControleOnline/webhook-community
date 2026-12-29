@@ -40,6 +40,7 @@ $routes = [
     '/oauth/github/notifications' => ['github', 200],
     '/webhook/asaas/return/123' => ['asaas', 202],
     '/webhook/clicksign' => ['clicksign', 200],
+    '/webhook/transcription' => ['transcription', 200],
 ];
 foreach ($routes as $path => [$provider, $expected]) {
     [$status, $body] = $receiver->handle('POST', $path, '', ['content-type' => 'application/json'], '{"test":true}');
@@ -103,6 +104,7 @@ $expectedRoutes = [
     'GET /webhook/whatsapp', 'POST /webhook/whatsapp', 'GET /webhook/whatsapp-cloud', 'POST /webhook/whatsapp-cloud',
     'POST /webhook/github', 'POST /github/webhook', 'POST /oauth/github/notifications',
     'POST /webhook/asaas/return/{id}', 'POST /webhook/clicksign',
+    'POST /webhook/transcription',
 ];
 $routesList = require $root . '/public/routes.php';
 $check($routesList === $expectedRoutes, 'routes.php não tem rota fora da lista de webhook + raiz/docs');
@@ -119,7 +121,7 @@ sort($webhooks);
 $check($documented === $webhooks, 'a documentação tem só (e todas) as rotas de webhook');
 
 $foreign = ['/users', '/people', '/orders', '/products', '/integrations', '/invoices', '/token', '/mcp', '/oauth/authorize',
-    '/oauth/mercadolivre/return', '/notifications', '/health', '/index.php', '/webhook/N8N', '/webhook/transcription',
+    '/oauth/mercadolivre/return', '/notifications', '/health', '/index.php', '/webhook/N8N',
     '/webhook/health/ifood', '/webhook/internal/v1/batch', '/integrations/trello/webhook', '/docs.jsonopenapi', '/contexts/Entrypoint'];
 $requests = [];
 foreach ($foreign as $path) {
