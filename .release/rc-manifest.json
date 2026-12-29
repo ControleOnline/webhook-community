@@ -1,34 +1,23 @@
 {
-  "version": "1.10.368",
+  "version": "1.10.382",
   "rc": 1,
-  "branch": "rc/1.10.368-rc.1",
-  "baseMaster": "d8e4635c98f24a2e3f2c8ed4d352bddc7111ce51",
+  "branch": "rc/1.10.382-rc.1",
+  "baseMaster": "5ce63e3681a636e52ae5db0195821fe6381741c7",
   "tasks": [
-    455,
-    486,
-    487
+    56
   ],
   "coveredIssues": [
-    "ControleOnline/api-platform-integration#455",
-    "ControleOnline/api-platform-integration#486",
-    "ControleOnline/api-platform-integration#487",
-    "ControleOnline/api-platform-integration#488",
-    "ControleOnline/api-platform-integration#489",
-    "ControleOnline/api-platform-integration#490",
-    "ControleOnline/api-platform-integration#491",
-    "ControleOnline/api-platform-integration#492",
-    "ControleOnline/api-platform-integration#493",
-    "ControleOnline/api-platform-integration#494"
+    "ControleOnline/api-platform-multi-tenancy#56"
   ],
-  "taskRepository": "ControleOnline/api-platform-integration",
+  "taskRepository": "ControleOnline/api-platform-multi-tenancy",
   "frozen": true,
   "repositories": {
-    "ControleOnline/api-community": "d8e4635c98f24a2e3f2c8ed4d352bddc7111ce51",
-    "ControleOnline/api-platform-integration": "de5d69da7de227d8ee51ab3e633857bfdba8e83d"
+    "ControleOnline/api-community": "5ce63e3681a636e52ae5db0195821fe6381741c7",
+    "ControleOnline/api-platform-multi-tenancy": "be941e6d610a245711ffb1b10f13f956b70829a5"
   },
   "modules": {
-    "controleonline/integration": "1.0.130-rc.1"
+    "controleonline/multi-tenancy": "1.0.14-rc.1"
   },
-  "preserves": "master 1.10.366 (1.10.367 é outro RC em homologação, common#196, não incluído). Só integration 1.0.129-rc.1 -> 1.0.130-rc.1 (bloco webhook; /webhook/internal/v1/batch responde 404 até WEBHOOK_WORKER_TOKEN e WEBHOOK_WORKER_ALLOWED_IPS existirem). Migration da consolidação central não roda no deploy (só tenants); tabela criada no primeiro uso.",
+  "preserves": "staging 1.10.381-rc.1 (api-community#1114). Only change: multi-tenancy 1.0.13-rc.1 -> 1.0.14-rc.1 (SSO 2/5 sso:users:migrate, #56; frozen rc/1.0.14-rc.1).",
   "force_deploy": true
 }
