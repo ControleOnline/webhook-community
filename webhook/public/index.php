@@ -2,13 +2,29 @@
 
 declare(strict_types=1);
 
-// Front controller do fork: a raiz mostra a documentação; todo o resto é do receptor
-// (api-platform-integration/webhook-receiver, sem alteração).
+// Front controller do fork: só atende o que está em routes.php. A raiz mostra a documentação; os
+// webhooks vão para o receptor (api-platform-integration/webhook-receiver, sem alteração).
 
 $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
-if (in_array($method, ['GET', 'HEAD'], true) && in_array($path, ['/', '/docs', '/openapi.json'], true)) {
+$lookup = $method === 'HEAD' ? 'GET' : $method;
+$allowed = false;
+foreach (require __DIR__ . '/routes.php' as $route) {
+    [$verb, $template] = explode(' ', $route, 2);
+    if ($verb === $lookup && preg_match('#^' . preg_replace('#\\\{\w+\\\}#', '[^/]+', preg_quote($template, '#')) . '$#D', $path) === 1) {
+        $allowed = true;
+        break;
+    }
+}
+if (!$allowed) {
+    http_response_code(404);
+    header('Content-Type: application/json');
+    echo '{"error":"not found"}';
+    return;
+}
+
+if ($lookup === 'GET' && in_array($path, ['/', '/docs', '/openapi.json'], true)) {
     require __DIR__ . '/docs.php';
     render_docs($path === '/openapi.json' || str_starts_with((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json'));
     return;

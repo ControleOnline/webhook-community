@@ -16,6 +16,13 @@ Removidos: `deploy.yml`, `integration-source-gate.yml` e `pull-request-checks.ym
 o repositório enxerga os segredos da organização e o `deploy.yml` publicaria nos servidores da API.
 Nada do código da api-community é instalado nem publicado; o `composer.json` da raiz não é usado.
 
+## Rotas expostas
+
+O host só atende a lista de `webhook/public/routes.php` (`php webhook/scripts/routes.php` mostra): os
+webhooks, a raiz, `/docs` e `/openapi.json`. Qualquer outro caminho responde 404 antes de chegar ao
+receptor. O fork não sobe Symfony (não há `debug:router`); o CI compara a lista, a documentação e as
+respostas HTTP e falha se aparecer rota a mais, inclusive depois do sync.
+
 ## Módulos
 
 `webhook/composer.json`: PHP >= 8.1 com `curl`, `json`, `mbstring` e `openssl`. Sem pacotes, sem banco.
@@ -52,10 +59,10 @@ Layout no site: `public_html/` (só `index.php` e `.htaccess`), e **fora do docr
    `secrets/webhook-writer.json` (conta de serviço só com "Cloud Datastore User", chmod 600);
    `WHATSAPP_CLOUD_VERIFY_TOKEN` igual ao da API; começar com `WEBHOOK_RECEIVER_ENABLED = '0'`.
 5. Cron de 1 minuto: `php <home>/webhook-receiver/bin/drain-spool.php`.
-6. Testar pela URL temporária: `/` mostra a documentação; com `ENABLED=1`, `/health` 200; um `POST`
+6. Testar pela URL temporária: `/` mostra a documentação; com `ENABLED=1`, um `POST`
    em `/webhook/github` responde sem `"spooled"` e o documento aparece no Firestore; `spool/` vazio.
 7. Virada de DNS e ordem completa: `api-platform-integration/docs/technical/webhook-deploy-locaweb.md`, seção 6.
    Voltar atrás: apontar o DNS de volta para o proxy no VPS.
 
-As rotas `/webhook/health/ifood`, `/webhook/health/99food`, `/webhook/transcription`, `/webhook/N8N` e
+As rotas `/health`, `/webhook/health/ifood`, `/webhook/health/99food`, `/webhook/transcription`, `/webhook/N8N` e
 `/integrations/trello/webhook` não existem aqui (404): conferir quem usa antes da virada.

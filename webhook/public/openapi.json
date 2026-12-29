@@ -11,19 +11,6 @@
     }
   ],
   "paths": {
-    "/health": {
-      "get": {
-        "summary": "Saúde do receptor.",
-        "responses": {
-          "200": {
-            "description": "no ar"
-          },
-          "503": {
-            "description": "receptor desligado"
-          }
-        }
-      }
-    },
     "/webhook/ifood": {
       "post": {
         "summary": "Eventos do iFood.",

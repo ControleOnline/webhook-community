@@ -26,7 +26,6 @@ def meta(summary):
 
 
 paths = {
-    "/health": {"get": {"summary": "Saúde do receptor.", "responses": {"200": {"description": "no ar"}, "503": {"description": "receptor desligado"}}}},
     "/webhook/ifood": post("Eventos do iFood.", "202"),
     "/webhook/99food": post("Eventos do 99Food."),
     "/oauth/mercadolivre/notifications": post("Notificações do Mercado Livre."),
