@@ -400,6 +400,35 @@
           }
         }
       }
+    },
+    "/webhook/transcription": {
+      "post": {
+        "summary": "Retorno das transcrições de áudio (api-whisper, header x-whisper-token).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        }
+      }
     }
   }
 }

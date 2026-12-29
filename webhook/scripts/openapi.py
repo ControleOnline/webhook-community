@@ -38,6 +38,7 @@ paths = {
     "/oauth/github/notifications": post("Notificações do GitHub."),
     "/webhook/asaas/return/{id}": post("Retorno de cobrança do Asaas.", "202", params=("id",)),
     "/webhook/clicksign": post("Eventos do Clicksign."),
+    "/webhook/transcription": post("Retorno das transcrições de áudio (api-whisper, header x-whisper-token)."),
 }
 
 spec = {"openapi": "3.1.0", "info": {"title": "Controle Online — Webhooks", "version": "1.0.0",
