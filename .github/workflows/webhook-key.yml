@@ -1,0 +1,66 @@
+name: Rotate webhook-writer key (OIDC)
+
+# Gera uma chave nova da conta webhook-writer (só Firestore) via federação OIDC do GitHub,
+# envia por FTP para <home>/secrets/webhook-writer.json e apaga as chaves antigas.
+# Nenhuma chave fica guardada no GitHub. Só roda na master deste repositório
+# (a condição do provedor no GCP também exige repository + refs/heads/master).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: webhook-deploy
+  cancel-in-progress: false
+
+env:
+  WIF_PROVIDER: projects/754724531718/locations/global/workloadIdentityPools/github-actions/providers/github
+  SA_EMAIL: webhook-writer@controleonline-integrations.iam.gserviceaccount.com
+  GCP_PROJECT: controleonline-integrations
+
+jobs:
+  rotate:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          project_id: ${{ env.GCP_PROJECT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Gerar chave
+        run: |
+          set -eu
+          umask 077
+          gcloud iam service-accounts keys create "$RUNNER_TEMP/webhook-writer.json" --iam-account "$SA_EMAIL" --project "$GCP_PROJECT" --quiet
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("key_id:", d["private_key_id"][:8]+"…")' "$RUNNER_TEMP/webhook-writer.json"
+      - name: Enviar para a hospedagem
+        env:
+          HOST: ${{ secrets.WEBHOOK_DEPLOY_HOST }}
+          USER_NAME: ${{ secrets.WEBHOOK_DEPLOY_USER }}
+          LFTP_PASSWORD: ${{ secrets.WEBHOOK_DEPLOY_PASSWORD }}
+          PROTOCOL: ${{ vars.WEBHOOK_DEPLOY_PROTOCOL || 'ftps' }}
+          HOME_DIR: ${{ vars.WEBHOOK_DEPLOY_HOME || '.' }}
+        run: |
+          set -eu
+          test -n "$HOST" && test -n "$USER_NAME" && test -n "$LFTP_PASSWORD" || { echo "Faltam os segredos WEBHOOK_DEPLOY_*"; exit 1; }
+          case "$PROTOCOL" in
+            ftps) url="ftp://$HOST"; opts="set ftp:ssl-force true; set ftp:ssl-protect-data true;" ;;
+            sftp) url="sftp://$HOST"; opts="set sftp:auto-confirm yes;" ;;
+            *) echo "WEBHOOK_DEPLOY_PROTOCOL deve ser ftps ou sftp"; exit 1 ;;
+          esac
+          sudo apt-get install -y -qq lftp >/dev/null
+          lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit true; $opts mkdir -pf '$HOME_DIR/secrets'; put '$RUNNER_TEMP/webhook-writer.json' -o '$HOME_DIR/secrets/webhook-writer.json'; chmod 600 '$HOME_DIR/secrets/webhook-writer.json'; bye"
+      - name: Apagar chaves antigas
+        run: |
+          set -eu
+          new=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["private_key_id"])' "$RUNNER_TEMP/webhook-writer.json")
+          for k in $(gcloud iam service-accounts keys list --iam-account "$SA_EMAIL" --managed-by user --format 'value(name.basename())'); do
+            [ "$k" = "$new" ] || gcloud iam service-accounts keys delete "$k" --iam-account "$SA_EMAIL" --quiet
+          done
+      - name: Limpar
+        if: always()
+        run: rm -f "$RUNNER_TEMP/webhook-writer.json"
