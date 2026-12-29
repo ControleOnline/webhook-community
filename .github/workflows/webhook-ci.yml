@@ -25,6 +25,8 @@ jobs:
           extensions: curl, mbstring, openssl
           tools: composer:v2
       - run: composer validate --strict --no-check-publish --no-check-lock webhook/composer.json
+      - name: Rotas expostas
+        run: php webhook/scripts/routes.php
       - run: sh webhook/scripts/test.sh
       - name: Pacote monta
         run: sh webhook/scripts/package.sh "$RUNNER_TEMP/pkg" && test -f "$RUNNER_TEMP/pkg/public_html/index.php"
