@@ -1,0 +1,30 @@
+name: Webhook CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  webhook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        php: ["8.1", "8.5"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: curl, mbstring, openssl
+          tools: composer:v2
+      - run: composer validate --strict --no-check-publish --no-check-lock webhook/composer.json
+      - run: sh webhook/scripts/test.sh
+      - name: Pacote monta
+        run: sh webhook/scripts/package.sh "$RUNNER_TEMP/pkg" && test -f "$RUNNER_TEMP/pkg/public_html/index.php"
