@@ -9,7 +9,7 @@ O processamento é do worker, pela API (`POST /webhook/internal/v1/batch`).
 | Caminho | O que é |
 |---|---|
 | `webhook/` | o serviço: `composer.json`, front controller, documentação, testes, scripts |
-| `.github/workflows/sync-upstream.yml`, `webhook-ci.yml`, `webhook-deploy.yml` | sync, CI e deploy |
+| `.github/workflows/sync-upstream.yml`, `webhook-ci.yml`, `webhook-deploy.yml`, `webhook-key.yml` | sync, CI, deploy e rotação da chave do `webhook-writer` (OIDC) |
 | `docs/fork.md` | este arquivo |
 
 Removidos: `deploy.yml`, `integration-source-gate.yml` e `pull-request-checks.yml`. **Não trazer de volta:**

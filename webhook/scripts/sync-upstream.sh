@@ -7,7 +7,7 @@ UPSTREAM=https://github.com/ControleOnline/api-community.git
 INTEGRATION=https://github.com/ControleOnline/api-platform-integration.git
 # Únicos workflows que existem no fork. Os da api-community são removidos: o repositório enxerga os
 # segredos da organização, então o deploy.yml dela publicaria nos servidores da API.
-KEEP='^\.github/workflows/(sync-upstream|webhook-ci|webhook-deploy)\.yml$'
+KEEP='^\.github/workflows/(sync-upstream|webhook-ci|webhook-deploy|webhook-key)\.yml$'
 
 status=0
 summary() { echo "$*" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"; }
