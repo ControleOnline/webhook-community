@@ -1,23 +1,28 @@
 {
-  "version": "1.10.382",
+  "version": "1.10.386",
   "rc": 1,
-  "branch": "rc/1.10.382-rc.1",
-  "baseMaster": "5ce63e3681a636e52ae5db0195821fe6381741c7",
+  "branch": "rc/1.10.386-rc.1",
+  "baseMaster": "8377bd55b87b4cd4394d21e6f71ca2030f36b232",
   "tasks": [
-    56
+    611
   ],
   "coveredIssues": [
-    "ControleOnline/api-platform-multi-tenancy#56"
+    "ControleOnline/api-platform-integration#611"
   ],
-  "taskRepository": "ControleOnline/api-platform-multi-tenancy",
+  "taskRepository": "ControleOnline/api-platform-integration",
   "frozen": true,
   "repositories": {
-    "ControleOnline/api-community": "5ce63e3681a636e52ae5db0195821fe6381741c7",
-    "ControleOnline/api-platform-multi-tenancy": "be941e6d610a245711ffb1b10f13f956b70829a5"
+    "ControleOnline/api-community": "8377bd55b87b4cd4394d21e6f71ca2030f36b232",
+    "ControleOnline/api-platform-integration": "987adb889cf7da5d63fff4346b7f5895816ecd42"
   },
   "modules": {
-    "controleonline/multi-tenancy": "1.0.14-rc.1"
+    "controleonline/integration": "1.0.141-rc.1"
   },
-  "preserves": "staging 1.10.381-rc.1 (api-community#1114). Only change: multi-tenancy 1.0.13-rc.1 -> 1.0.14-rc.1 (SSO 2/5 sso:users:migrate, #56; frozen rc/1.0.14-rc.1).",
+  "sources": {
+    "api-platform-integration-pr-702": [
+      "6891c49"
+    ]
+  },
+  "preserves": "master 1.10.385 (WebSocket off, Firebase). integration 1.0.140-rc.1 -> 1.0.141-rc.1 (#611/#702: NF-e automatica do ML usa o NCM do ERP quando o anuncio nao tem dados fiscais no ML; products:ncm:sync le a tabela files). Pedido 74623 do Jaguncos em invoice_pending, despachar ate 30/12 (Luiz Kim 29/12 21:50 BRT).",
   "force_deploy": true
 }
