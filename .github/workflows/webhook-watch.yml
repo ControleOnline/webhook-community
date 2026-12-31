@@ -1,0 +1,20 @@
+name: Webhook watch
+
+# Aviso de fila parada: o KEEPALIVE do iFood atravessa a cadeia inteira (receptor, Firebase, worker, API) a cada
+# 5 minutos. Se a API ficar 15 minutos sem recebê-lo, este workflow falha e o GitHub avisa por e-mail.
+on:
+  schedule:
+    - cron: "4-59/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          curl -sS --retry 2 --retry-all-errors -m 20 -o /tmp/r -w 'HTTP %{http_code}\n' https://api.controleonline.com/webhook/health/ifood
+          cat /tmp/r; echo
+          jq -e '.status == "ok" and .age_seconds < 900' /tmp/r
