@@ -64,5 +64,5 @@ Layout no site: `public_html/` (só `index.php` e `.htaccess`), e **fora do docr
 7. Virada de DNS e ordem completa: `api-platform-integration/docs/technical/webhook-deploy-locaweb.md`, seção 6.
    Voltar atrás: apontar o DNS de volta para o proxy no VPS.
 
-As rotas `/health`, `/webhook/health/ifood`, `/webhook/health/99food`, `/webhook/transcription`, `/webhook/N8N` e
+As rotas `/health`, `/webhook/health/ifood`, `/webhook/health/99food`, `/webhook/N8N` e
 `/integrations/trello/webhook` não existem aqui (404): conferir quem usa antes da virada.

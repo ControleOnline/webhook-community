@@ -22,4 +22,5 @@ return [
     'POST /oauth/github/notifications',
     'POST /webhook/asaas/return/{id}',
     'POST /webhook/clicksign',
+    'POST /webhook/transcription',
 ];
