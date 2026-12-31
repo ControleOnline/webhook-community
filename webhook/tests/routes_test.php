@@ -49,10 +49,11 @@ foreach ($routes as $path => [$provider, $expected]) {
 }
 
 $spec = json_decode((string) file_get_contents($root . '/public/openapi.json'), true);
+$canonical = require $root . '/public/aliases.php';
 foreach ($spec['paths'] as $path => $operations) {
     if (isset($operations['post'])) {
         $sample = strtr($path, ['{appDomain}' => 'app.example.com', '{id}' => '123']);
-        $check(WebhookReceiver\Receiver::provider('POST', $sample) !== null, "documentada e atendida: $path");
+        $check(WebhookReceiver\Receiver::provider('POST', $canonical($sample)) !== null, "documentada e atendida: $path");
     }
 }
 foreach (array_keys(WebhookReceiver\Receiver::ROUTES) as $pattern) {
@@ -86,6 +87,17 @@ $http = static function (bool $enabled, array $requests) use ($root, $spool): ar
     return $out;
 };
 
+// URL curta: atendida e gravada com o caminho que a API conhece.
+foreach (['/ifood' => '/webhook/ifood', '/mercadolivre' => '/oauth/mercadolivre/notifications',
+    '/app.example.com/mercadolivre' => '/app.example.com/oauth/mercadolivre/notifications',
+    '/asaas/return/7' => '/webhook/asaas/return/7', '/github/webhook' => '/github/webhook'] as $short => $long) {
+    $check($canonical($short) === $long, "caminho curto $short -> $long");
+}
+$short = $http(true, [['POST', '/github?x=1']]);
+$stored = json_decode((string) file_get_contents((glob("$spool/*.json") ?: [''])[0]), true);
+$check($short[0][0] === 200 && str_contains((string) json_encode($stored, JSON_UNESCAPED_SLASHES), '"path":"/webhook/github","query":"x=1"'), 'POST /github grava como /webhook/github');
+array_map('unlink', glob("$spool/*") ?: []);
+
 [$docs, $json, $event] = $http(true, [['GET', '/'], ['GET', '/openapi.json'], ['POST', '/webhook/ifood']]);
 $check($docs[0] === 200 && str_contains($docs[1], '/webhook/ifood') && str_contains($docs[1], '<h1>'), 'raiz mostra a documentação');
 $check($json[0] === 200 && isset(json_decode($json[1], true)['paths']), '/openapi.json');
@@ -98,6 +110,9 @@ $check($event[0] === 503, 'receptor desligado responde 503');
 // A lista de rotas do host é exatamente esta: webhooks, raiz e documentação.
 $expectedRoutes = [
     'GET /', 'GET /docs', 'GET /openapi.json',
+    'POST /ifood', 'POST /99food', 'POST /mercadolivre', 'POST /{appDomain}/mercadolivre', 'POST /uber',
+    'GET /whatsapp', 'POST /whatsapp', 'GET /whatsapp-cloud', 'POST /whatsapp-cloud',
+    'POST /github', 'POST /asaas/return/{id}', 'POST /clicksign', 'POST /transcription',
     'POST /webhook/ifood', 'POST /webhook/99food',
     'POST /oauth/mercadolivre/notifications', 'POST /{appDomain}/oauth/mercadolivre/notifications',
     'POST /webhook/uber',

@@ -24,6 +24,10 @@ webhooks, a raiz, `/docs` e `/openapi.json`. Qualquer outro caminho responde 404
 receptor. O fork não sobe Symfony (não há `debug:router`); o CI compara a lista, a documentação e as
 respostas HTTP e falha se aparecer rota a mais, inclusive depois do sync.
 
+O padrão é `https://webhook.controleonline.com/{provedor}` (`/ifood`, `/whatsapp-cloud`, `/asaas/return/{id}`,
+`/mercadolivre`…). Os caminhos `/webhook/*` e `/oauth/*` seguem aceitos; `webhook/public/aliases.php` leva a URL
+curta ao caminho que o receptor grava e o worker repete na API.
+
 ## Módulos
 
 `webhook/composer.json`: PHP >= 8.1 com `curl`, `json`, `mbstring` e `openssl`. Sem pacotes, sem banco.
