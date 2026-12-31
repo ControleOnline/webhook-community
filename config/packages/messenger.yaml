@@ -1,9 +1,0 @@
-framework:
-    messenger:
-        transports:
-            async: '%env(MESSENGER_TRANSPORT_DSN)%'
-
-        routing:
-            'ControleOnline\Message\*': async
-            # tenant -> central login sync (api-community#1064)
-            'App\Message\*': async

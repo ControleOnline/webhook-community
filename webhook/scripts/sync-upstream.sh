@@ -5,9 +5,10 @@ set -euo pipefail
 
 UPSTREAM=https://github.com/ControleOnline/api-community.git
 INTEGRATION=https://github.com/ControleOnline/api-platform-integration.git
-# Únicos workflows que existem no fork. Os da api-community são removidos: o repositório enxerga os
-# segredos da organização, então o deploy.yml dela publicaria nos servidores da API.
-KEEP='^\.github/workflows/(sync-upstream|webhook-ci|webhook-deploy)\.yml$'
+# Lista fechada do que existe no fork (também conferida por test.sh). Tudo da api-community fora dela é
+# removido a cada merge. Importa nos workflows: o repositório enxerga os segredos da organização, então
+# o deploy.yml dela publicaria nos servidores da API.
+KEEP='^(webhook/.*|docs/fork\.md|LICENSE|\.github/workflows/(sync-upstream|webhook-ci|webhook-deploy|webhook-key)\.yml)$'
 
 status=0
 summary() { echo "$*" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"; }
@@ -26,10 +27,13 @@ for branch in dev master; do
   if git merge-base --is-ancestor "upstream/$branch" HEAD; then
     summary "- $branch: já está em dia com api-community@$(git rev-parse --short "upstream/$branch")"
   else
-    git merge -q --no-ff --no-commit "upstream/$branch" >/dev/null 2>&1 || true
-    { git ls-files .github/workflows | sort -u | grep -Ev "$KEEP" || true; } | while read -r file; do
-      git rm -q -f -- "$file" >/dev/null
-    done
+    # Sem detecção de rename: arquivo removido aqui e renomeado lá não pode virar conflito nem voltar.
+    git merge -q --no-ff --no-commit -X no-renames "upstream/$branch" >/dev/null 2>&1 || true
+    drop=$(mktemp)
+    git ls-files -z | { grep -zEv "$KEEP" || true; } | sort -zu >"$drop"
+    git update-index --force-remove -z --stdin <"$drop"
+    xargs -0 -r rm -rf -- <"$drop"
+    rm -f "$drop"
     if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
       conflicts=$(git diff --name-only --diff-filter=U | head -50)
       git merge --abort
