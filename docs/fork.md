@@ -1,7 +1,7 @@
 # webhook-community: fork da api-community para webhook.controleonline.com
 
 Fork real (GitHub) de `ControleOnline/api-community`. Só recebe webhook, grava no Firebase
-(`controleonline-integrations`, `webhooks/{provedor}/events/{id}`) e mostra a documentação na raiz.
+(`controle-online`, `webhooks/{provedor}/events/{id}`) e mostra a documentação na raiz.
 O processamento é do worker, pela API (`POST /webhook/internal/v1/batch`).
 
 ## O que existe no repositório
