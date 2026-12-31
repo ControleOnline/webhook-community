@@ -54,6 +54,11 @@ jobs:
             $cfg = is_file($file) ? (include $file) : [];
             $cfg = is_array($cfg) ? $cfg : [];
             echo "config.php anterior: ", is_file($file) ? "sim" : "não", " | chaves: ", implode(",", array_keys($cfg)), PHP_EOL;
+            foreach (["FIRESTORE_PROJECT", "FIRESTORE_DATABASE", "FIRESTORE_CREDENTIALS", "WEBHOOK_SPOOL_DIR"] as $k) {
+              $v = (string) ($cfg[$k] ?? "");
+              // Paths and ids only; a JSON text in FIRESTORE_CREDENTIALS is never printed.
+              echo $k, " = ", str_starts_with(ltrim($v), "{") ? "(JSON inline, " . strlen($v) . " bytes)" : $v, PHP_EOL;
+            }
             $cfg["WEBHOOK_RECEIVER_ENABLED"] = $argv[2];
             $cfg["FIRESTORE_PROJECT"] = $cfg["FIRESTORE_PROJECT"] ?? "controleonline-integrations";
             $cfg["FIRESTORE_CREDENTIALS"] = $cfg["FIRESTORE_CREDENTIALS"] ?? "__DIR__/secrets/webhook-writer.json";
@@ -65,4 +70,6 @@ jobs:
           ' "$work/config.php" "$ENABLED"
           php -l "$work/config.php" >/dev/null
           lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit true; $opts cd '$HOME_DIR'; put '$work/config.php' -o config.php; chmod 600 config.php; mkdir -f spool; bye"
+          echo "--- pastas no servidor (nomes e permissões)"
+          lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit false; $opts cd '$HOME_DIR'; pwd; ls -la; ls -la secrets/; ls -la spool/; bye" 2>&1 | awk '{print $1, $NF}' 
           rm -rf "$work"
