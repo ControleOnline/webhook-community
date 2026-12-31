@@ -1,7 +1,8 @@
 name: Configure webhook receiver (Locaweb)
 
 # Manual. Writes <home>/config.php of the receiver without exposing any secret: keeps every key already
-# there (tokens, HMAC secrets) and only sets the non-secret ones below. chmod 600, outside the docroot.
+# there (tokens, HMAC secrets), sets the non-secret ones below and the iFood secret kept in this repository's
+# secrets. chmod 600, outside the docroot.
 on:
   workflow_dispatch:
     inputs:
@@ -37,6 +38,8 @@ jobs:
           PROTOCOL: ${{ vars.WEBHOOK_DEPLOY_PROTOCOL || 'ftps' }}
           HOME_DIR: ${{ vars.WEBHOOK_DEPLOY_HOME || '.' }}
           ENABLED: ${{ inputs.enabled }}
+          # iFood: the receiver checks the signature of the KEEPALIVE it answers. Comma separated, one per app.
+          IFOOD_SECRET: ${{ secrets.WEBHOOK_SECRET_IFOOD }}
         run: |
           set -eu
           test -n "$HOST" && test -n "$USER_NAME" && test -n "$LFTP_PASSWORD" || { echo "Faltam os segredos WEBHOOK_DEPLOY_*"; exit 1; }
@@ -63,6 +66,10 @@ jobs:
             $cfg["FIRESTORE_PROJECT"] = $cfg["FIRESTORE_PROJECT"] ?? "controleonline-integrations";
             $cfg["FIRESTORE_CREDENTIALS"] = $cfg["FIRESTORE_CREDENTIALS"] ?? "__DIR__/secrets/webhook-writer.json";
             $cfg["WEBHOOK_SPOOL_DIR"] = $cfg["WEBHOOK_SPOOL_DIR"] ?? "__DIR__/spool";
+            if (trim((string) getenv("IFOOD_SECRET")) !== "") {
+              $cfg["WEBHOOK_SECRET_IFOOD"] = trim((string) getenv("IFOOD_SECRET"));
+            }
+            echo "WEBHOOK_SECRET_IFOOD: ", ($cfg["WEBHOOK_SECRET_IFOOD"] ?? "") !== "" ? "configurado" : "AUSENTE", PHP_EOL;
             $out = "<?php\n\n// Gerado por Configure webhook receiver (webhook-community). Fora do docroot, chmod 600.\nreturn " . var_export($cfg, true) . ";\n";
             // Paths stay relative to the server folder: __DIR__ evaluated here would be the runner path.
             $out = str_replace(["\x27__DIR__/", "\x27" . dirname($file) . "/"], ["__DIR__ . \x27/", "__DIR__ . \x27/"], $out);
