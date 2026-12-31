@@ -64,7 +64,12 @@ jobs:
             $cfg["FIRESTORE_CREDENTIALS"] = $cfg["FIRESTORE_CREDENTIALS"] ?? "__DIR__/secrets/webhook-writer.json";
             $cfg["WEBHOOK_SPOOL_DIR"] = $cfg["WEBHOOK_SPOOL_DIR"] ?? "__DIR__/spool";
             $out = "<?php\n\n// Gerado por Configure webhook receiver (webhook-community). Fora do docroot, chmod 600.\nreturn " . var_export($cfg, true) . ";\n";
-            $out = str_replace(["\x27__DIR__/secrets/", "\x27__DIR__/spool"], ["__DIR__ . \x27/secrets/", "__DIR__ . \x27/spool"], $out);
+            // Paths stay relative to the server folder: __DIR__ evaluated here would be the runner path.
+            $out = str_replace(["\x27__DIR__/", "\x27" . dirname($file) . "/"], ["__DIR__ . \x27/", "__DIR__ . \x27/"], $out);
+            foreach (["secrets/webhook-writer.json" => "FIRESTORE_CREDENTIALS", "spool" => "WEBHOOK_SPOOL_DIR"] as $rel => $k) {
+              // A path from an earlier run on another runner is reset to the server folder.
+              $out = preg_replace("~\x27" . $k . "\x27 => \x27/home/runner/[^\x27]*\x27~", "\x27" . $k . "\x27 => __DIR__ . \x27/" . $rel . "\x27", $out);
+            }
             file_put_contents($file, $out);
             echo "WEBHOOK_RECEIVER_ENABLED=", $argv[2], PHP_EOL;
           ' "$work/config.php" "$ENABLED"
