@@ -4,17 +4,18 @@ Fork real (GitHub) de `ControleOnline/api-community`. Só recebe webhook, grava 
 (`controleonline-integrations`, `webhooks/{provedor}/events/{id}`) e mostra a documentação na raiz.
 O processamento é do worker, pela API (`POST /webhook/internal/v1/batch`).
 
-## O que é do fork (o resto é a api-community, sem alteração)
+## O que existe no repositório
 
 | Caminho | O que é |
 |---|---|
 | `webhook/` | o serviço: `composer.json`, front controller, documentação, testes, scripts |
-| `.github/workflows/sync-upstream.yml`, `webhook-ci.yml`, `webhook-deploy.yml` | sync, CI e deploy |
-| `docs/fork.md` | este arquivo |
+| `.github/workflows/sync-upstream.yml`, `webhook-ci.yml`, `webhook-deploy.yml`, `webhook-key.yml` | sync, CI, deploy e rotação da chave do `webhook-writer` (OIDC) |
+| `docs/fork.md`, `LICENSE` | este arquivo e a licença |
 
-Removidos: `deploy.yml`, `integration-source-gate.yml` e `pull-request-checks.yml`. **Não trazer de volta:**
-o repositório enxerga os segredos da organização e o `deploy.yml` publicaria nos servidores da API.
-Nada do código da api-community é instalado nem publicado; o `composer.json` da raiz não é usado.
+Nada mais. O código, os módulos (`composer.json` da raiz), a configuração e os workflows da api-community
+foram removidos. A lista fechada é `KEEP` em `webhook/scripts/sync-upstream.sh`: o sync remove o resto
+depois de cada merge e `webhook/scripts/test.sh` falha se aparecer arquivo fora dela. Arquivo novo do fork
+precisa entrar na lista.
 
 ## Rotas expostas
 
@@ -42,7 +43,7 @@ da integração, roda os testes e só então faz push. Conflito vira PR a partir
 
 Commits da api-community que mexem em `.github/workflows` não passam com o token padrão do Actions:
 nesse caso o job falha e é preciso o segredo `SYNC_TOKEN` (token com Contents, Pull requests e Workflows
-só neste repositório). Workflow novo do fork precisa entrar na lista `KEEP` do script.
+só neste repositório). O workflow agendado usa o script da `master` para as duas branches.
 
 ## Publicação na Locaweb (site webhook.controleonline.com, PHP)
 

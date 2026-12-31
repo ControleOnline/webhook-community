@@ -1,3 +1,0 @@
-# GET|HEAD /health in the Controle Online healthcheck contract (controleonline/healthcheck-sdk).
-healthcheck:
-    resource: '@HealthcheckBundle/config/routes.php'
