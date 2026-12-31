@@ -30,6 +30,13 @@ if ($lookup === 'GET' && in_array($path, ['/', '/docs', '/openapi.json'], true))
     return;
 }
 
+// O receptor lê o REQUEST_URI: entrega a ele o caminho canônico (aliases.php).
+$canonical = (require __DIR__ . '/aliases.php')($path);
+if ($canonical !== $path) {
+    $query = (string) ($_SERVER['QUERY_STRING'] ?? '');
+    $_SERVER['REQUEST_URI'] = $canonical . ($query === '' ? '' : '?' . $query);
+}
+
 // Pacote publicado: <home>/webhook-receiver. Repositório: webhook/receiver (scripts/fetch-receiver.sh).
 foreach ([dirname(__DIR__, 2) . '/webhook-receiver', dirname(__DIR__) . '/receiver'] as $dir) {
     if (is_file($dir . '/public/index.php')) {

@@ -11,7 +11,7 @@
     }
   ],
   "paths": {
-    "/webhook/ifood": {
+    "/ifood": {
       "post": {
         "summary": "Eventos do iFood.",
         "requestBody": {
@@ -40,7 +40,7 @@
         }
       }
     },
-    "/webhook/99food": {
+    "/99food": {
       "post": {
         "summary": "Eventos do 99Food.",
         "requestBody": {
@@ -69,7 +69,7 @@
         }
       }
     },
-    "/oauth/mercadolivre/notifications": {
+    "/mercadolivre": {
       "post": {
         "summary": "Notificações do Mercado Livre.",
         "requestBody": {
@@ -98,7 +98,7 @@
         }
       }
     },
-    "/{appDomain}/oauth/mercadolivre/notifications": {
+    "/{appDomain}/mercadolivre": {
       "post": {
         "summary": "Notificações do Mercado Livre por domínio do app.",
         "requestBody": {
@@ -137,7 +137,7 @@
         ]
       }
     },
-    "/webhook/uber": {
+    "/uber": {
       "post": {
         "summary": "Eventos do Uber.",
         "requestBody": {
@@ -166,7 +166,7 @@
         }
       }
     },
-    "/webhook/whatsapp": {
+    "/whatsapp": {
       "post": {
         "summary": "Mensagens do WhatsApp (gateway).",
         "requestBody": {
@@ -206,7 +206,7 @@
         }
       }
     },
-    "/webhook/whatsapp-cloud": {
+    "/whatsapp-cloud": {
       "post": {
         "summary": "Mensagens da WhatsApp Cloud API (Meta).",
         "requestBody": {
@@ -246,7 +246,7 @@
         }
       }
     },
-    "/webhook/github": {
+    "/github": {
       "post": {
         "summary": "Eventos do GitHub.",
         "requestBody": {
@@ -275,65 +275,7 @@
         }
       }
     },
-    "/github/webhook": {
-      "post": {
-        "summary": "Eventos do GitHub (caminho alternativo).",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
-          }
-        }
-      }
-    },
-    "/oauth/github/notifications": {
-      "post": {
-        "summary": "Notificações do GitHub.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
-          }
-        }
-      }
-    },
-    "/webhook/asaas/return/{id}": {
+    "/asaas/return/{id}": {
       "post": {
         "summary": "Retorno de cobrança do Asaas.",
         "requestBody": {
@@ -372,7 +314,7 @@
         ]
       }
     },
-    "/webhook/clicksign": {
+    "/clicksign": {
       "post": {
         "summary": "Eventos do Clicksign.",
         "requestBody": {
@@ -401,7 +343,7 @@
         }
       }
     },
-    "/webhook/transcription": {
+    "/transcription": {
       "post": {
         "summary": "Retorno das transcrições de áudio (api-whisper, header x-whisper-token).",
         "requestBody": {
@@ -428,6 +370,440 @@
             "description": "não gravou; reenviar"
           }
         }
+      }
+    },
+    "/webhook/ifood": {
+      "post": {
+        "summary": "Caminho antigo de /ifood.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/webhook/99food": {
+      "post": {
+        "summary": "Caminho antigo de /99food.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/oauth/mercadolivre/notifications": {
+      "post": {
+        "summary": "Caminho antigo de /mercadolivre.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/{appDomain}/oauth/mercadolivre/notifications": {
+      "post": {
+        "summary": "Caminho antigo de /{appDomain}/mercadolivre.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "parameters": [
+          {
+            "name": "appDomain",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "deprecated": true
+      }
+    },
+    "/webhook/uber": {
+      "post": {
+        "summary": "Caminho antigo de /uber.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/webhook/whatsapp": {
+      "post": {
+        "summary": "Caminho antigo de /whatsapp.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "deprecated": true
+      },
+      "get": {
+        "summary": "Caminho antigo de /whatsapp.",
+        "responses": {
+          "200": {
+            "description": "devolve hub.challenge"
+          },
+          "403": {
+            "description": "token errado"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/webhook/whatsapp-cloud": {
+      "post": {
+        "summary": "Caminho antigo de /whatsapp-cloud.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "deprecated": true
+      },
+      "get": {
+        "summary": "Caminho antigo de /whatsapp-cloud.",
+        "responses": {
+          "200": {
+            "description": "devolve hub.challenge"
+          },
+          "403": {
+            "description": "token errado"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/webhook/github": {
+      "post": {
+        "summary": "Caminho antigo de /github.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/webhook/asaas/return/{id}": {
+      "post": {
+        "summary": "Caminho antigo de /asaas/return/{id}.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "deprecated": true
+      }
+    },
+    "/webhook/clicksign": {
+      "post": {
+        "summary": "Caminho antigo de /clicksign.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/webhook/transcription": {
+      "post": {
+        "summary": "Caminho antigo de /transcription.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/github/webhook": {
+      "post": {
+        "summary": "Caminho antigo de /github.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/oauth/github/notifications": {
+      "post": {
+        "summary": "Caminho antigo de /github.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gravado no Firebase"
+          },
+          "401": {
+            "description": "assinatura inválida"
+          },
+          "413": {
+            "description": "corpo acima de 1 MB"
+          },
+          "503": {
+            "description": "não gravou; reenviar"
+          }
+        },
+        "deprecated": true
       }
     }
   }

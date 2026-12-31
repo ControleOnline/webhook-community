@@ -1,0 +1,68 @@
+name: Configure webhook receiver (Locaweb)
+
+# Manual. Writes <home>/config.php of the receiver without exposing any secret: keeps every key already
+# there (tokens, HMAC secrets) and only sets the non-secret ones below. chmod 600, outside the docroot.
+on:
+  workflow_dispatch:
+    inputs:
+      enabled:
+        description: "WEBHOOK_RECEIVER_ENABLED (1 = receive and write to Firestore, 0 = answer 503)"
+        required: true
+        default: "0"
+        type: choice
+        options: ["0", "1"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webhook-deploy
+  cancel-in-progress: false
+
+jobs:
+  configure:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+      - name: Configurar
+        env:
+          HOST: ${{ secrets.WEBHOOK_DEPLOY_HOST }}
+          USER_NAME: ${{ secrets.WEBHOOK_DEPLOY_USER }}
+          LFTP_PASSWORD: ${{ secrets.WEBHOOK_DEPLOY_PASSWORD }}
+          PROTOCOL: ${{ vars.WEBHOOK_DEPLOY_PROTOCOL || 'ftps' }}
+          HOME_DIR: ${{ vars.WEBHOOK_DEPLOY_HOME || '.' }}
+          ENABLED: ${{ inputs.enabled }}
+        run: |
+          set -eu
+          test -n "$HOST" && test -n "$USER_NAME" && test -n "$LFTP_PASSWORD" || { echo "Faltam os segredos WEBHOOK_DEPLOY_*"; exit 1; }
+          case "$PROTOCOL" in
+            ftps) url="ftp://$HOST"; opts="set ftp:ssl-force true; set ftp:ssl-protect-data true;" ;;
+            sftp) url="sftp://$HOST"; opts="set sftp:auto-confirm yes;" ;;
+            *) echo "WEBHOOK_DEPLOY_PROTOCOL deve ser ftps ou sftp"; exit 1 ;;
+          esac
+          sudo apt-get install -y -qq lftp >/dev/null
+          work="$RUNNER_TEMP/cfg"; mkdir -p "$work"; umask 077
+          lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit false; $opts cd '$HOME_DIR'; get config.php -o '$work/config.php'; cls -1 secrets/; bye" > "$work/ls.txt" 2>/dev/null || true
+          grep -q 'webhook-writer.json' "$work/ls.txt" && echo "secrets/webhook-writer.json: presente" || echo "secrets/webhook-writer.json: AUSENTE"
+          php -r '
+            $file = $argv[1];
+            $cfg = is_file($file) ? (include $file) : [];
+            $cfg = is_array($cfg) ? $cfg : [];
+            echo "config.php anterior: ", is_file($file) ? "sim" : "não", " | chaves: ", implode(",", array_keys($cfg)), PHP_EOL;
+            $cfg["WEBHOOK_RECEIVER_ENABLED"] = $argv[2];
+            $cfg["FIRESTORE_PROJECT"] = $cfg["FIRESTORE_PROJECT"] ?? "controleonline-integrations";
+            $cfg["FIRESTORE_CREDENTIALS"] = $cfg["FIRESTORE_CREDENTIALS"] ?? "__DIR__/secrets/webhook-writer.json";
+            $cfg["WEBHOOK_SPOOL_DIR"] = $cfg["WEBHOOK_SPOOL_DIR"] ?? "__DIR__/spool";
+            $out = "<?php\n\n// Gerado por Configure webhook receiver (webhook-community). Fora do docroot, chmod 600.\nreturn " . var_export($cfg, true) . ";\n";
+            $out = str_replace(["\x27__DIR__/secrets/", "\x27__DIR__/spool"], ["__DIR__ . \x27/secrets/", "__DIR__ . \x27/spool"], $out);
+            file_put_contents($file, $out);
+            echo "WEBHOOK_RECEIVER_ENABLED=", $argv[2], PHP_EOL;
+          ' "$work/config.php" "$ENABLED"
+          php -l "$work/config.php" >/dev/null
+          lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit true; $opts cd '$HOME_DIR'; put '$work/config.php' -o config.php; chmod 600 config.php; mkdir -f spool; bye"
+          rm -rf "$work"
