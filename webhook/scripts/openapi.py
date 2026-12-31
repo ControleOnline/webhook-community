@@ -25,21 +25,31 @@ def meta(summary):
     return item
 
 
-paths = {
-    "/webhook/ifood": post("Eventos do iFood.", "202"),
-    "/webhook/99food": post("Eventos do 99Food."),
-    "/oauth/mercadolivre/notifications": post("Notificações do Mercado Livre."),
-    "/{appDomain}/oauth/mercadolivre/notifications": post("Notificações do Mercado Livre por domínio do app.", params=("appDomain",)),
-    "/webhook/uber": post("Eventos do Uber."),
-    "/webhook/whatsapp": meta("Mensagens do WhatsApp (gateway)."),
-    "/webhook/whatsapp-cloud": meta("Mensagens da WhatsApp Cloud API (Meta)."),
-    "/webhook/github": post("Eventos do GitHub."),
-    "/github/webhook": post("Eventos do GitHub (caminho alternativo)."),
-    "/oauth/github/notifications": post("Notificações do GitHub."),
-    "/webhook/asaas/return/{id}": post("Retorno de cobrança do Asaas.", "202", params=("id",)),
-    "/webhook/clicksign": post("Eventos do Clicksign."),
-    "/webhook/transcription": post("Retorno das transcrições de áudio (api-whisper, header x-whisper-token)."),
-}
+# Caminho curto (principal) -> caminho antigo, ainda aceito.
+ROUTES = [
+    ("/ifood", "/webhook/ifood", post("Eventos do iFood.", "202")),
+    ("/99food", "/webhook/99food", post("Eventos do 99Food.")),
+    ("/mercadolivre", "/oauth/mercadolivre/notifications", post("Notificações do Mercado Livre.")),
+    ("/{appDomain}/mercadolivre", "/{appDomain}/oauth/mercadolivre/notifications",
+     post("Notificações do Mercado Livre por domínio do app.", params=("appDomain",))),
+    ("/uber", "/webhook/uber", post("Eventos do Uber.")),
+    ("/whatsapp", "/webhook/whatsapp", meta("Mensagens do WhatsApp (gateway).")),
+    ("/whatsapp-cloud", "/webhook/whatsapp-cloud", meta("Mensagens da WhatsApp Cloud API (Meta).")),
+    ("/github", "/webhook/github", post("Eventos do GitHub.")),
+    ("/asaas/return/{id}", "/webhook/asaas/return/{id}", post("Retorno de cobrança do Asaas.", "202", params=("id",))),
+    ("/clicksign", "/webhook/clicksign", post("Eventos do Clicksign.")),
+    ("/transcription", "/webhook/transcription", post("Retorno das transcrições de áudio (api-whisper, header x-whisper-token).")),
+]
+
+
+def legacy(short, item):
+    return {verb: {**op, "summary": f"Caminho antigo de {short}.", "deprecated": True} for verb, op in item.items()}
+
+
+paths = {short: item for short, _, item in ROUTES}
+paths.update({old: legacy(short, item) for short, old, item in ROUTES})
+paths["/github/webhook"] = legacy("/github", post("Eventos do GitHub."))
+paths["/oauth/github/notifications"] = legacy("/github", post("Notificações do GitHub."))
 
 spec = {"openapi": "3.1.0", "info": {"title": "Controle Online — Webhooks", "version": "1.0.0",
         "description": "Recebe os webhooks dos provedores, grava no Firebase e responde. O processamento é feito pelo worker, pela API."},
