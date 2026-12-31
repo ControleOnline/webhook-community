@@ -8,7 +8,7 @@ INTEGRATION=https://github.com/ControleOnline/api-platform-integration.git
 # Lista fechada do que existe no fork (também conferida por test.sh). Tudo da api-community fora dela é
 # removido a cada merge. Importa nos workflows: o repositório enxerga os segredos da organização, então
 # o deploy.yml dela publicaria nos servidores da API.
-KEEP='^(webhook/.*|docs/fork\.md|LICENSE|\.github/workflows/(sync-upstream|webhook-ci|webhook-deploy|webhook-key|webhook-configure)\.yml)$'
+KEEP='^(webhook/.*|docs/fork\.md|LICENSE|\.github/workflows/(sync-upstream|webhook-ci|webhook-deploy|webhook-key|webhook-configure|webhook-watch)\.yml)$'
 
 status=0
 summary() { echo "$*" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"; }
