@@ -1,7 +1,7 @@
 name: Configure webhook receiver (Locaweb)
 
 # Manual. Writes <home>/config.php of the receiver without exposing any secret: keeps every key already
-# there (tokens, HMAC secrets), sets the non-secret ones below and the iFood secret kept in this repository's
+# there (tokens, HMAC secrets), sets the non-secret ones below and the secrets kept in this repository's
 # secrets. chmod 600, outside the docroot.
 on:
   workflow_dispatch:
@@ -40,6 +40,9 @@ jobs:
           ENABLED: ${{ inputs.enabled }}
           # iFood: the receiver checks the signature of the KEEPALIVE it answers. Comma separated, one per app.
           IFOOD_SECRET: ${{ secrets.WEBHOOK_SECRET_IFOOD }}
+          GITHUB_SECRET: ${{ secrets.WEBHOOK_SECRET_GITHUB }}
+          # Service account that only creates documents; the project comes from the credential itself.
+          WRITER_JSON: ${{ secrets.WEBHOOK_WRITER_JSON }}
         run: |
           set -eu
           test -n "$HOST" && test -n "$USER_NAME" && test -n "$LFTP_PASSWORD" || { echo "Faltam os segredos WEBHOOK_DEPLOY_*"; exit 1; }
@@ -63,13 +66,22 @@ jobs:
               echo $k, " = ", str_starts_with(ltrim($v), "{") ? "(JSON inline, " . strlen($v) . " bytes)" : $v, PHP_EOL;
             }
             $cfg["WEBHOOK_RECEIVER_ENABLED"] = $argv[2];
-            $cfg["FIRESTORE_PROJECT"] = $cfg["FIRESTORE_PROJECT"] ?? "controleonline-integrations";
             $cfg["FIRESTORE_CREDENTIALS"] = $cfg["FIRESTORE_CREDENTIALS"] ?? "__DIR__/secrets/webhook-writer.json";
             $cfg["WEBHOOK_SPOOL_DIR"] = $cfg["WEBHOOK_SPOOL_DIR"] ?? "__DIR__/spool";
-            if (trim((string) getenv("IFOOD_SECRET")) !== "") {
-              $cfg["WEBHOOK_SECRET_IFOOD"] = trim((string) getenv("IFOOD_SECRET"));
+            foreach (["WEBHOOK_SECRET_IFOOD" => "IFOOD_SECRET", "WEBHOOK_SECRET_GITHUB" => "GITHUB_SECRET"] as $k => $e) {
+              if (trim((string) getenv($e)) !== "") {
+                $cfg[$k] = trim((string) getenv($e));
+              }
+              echo $k, ": ", ($cfg[$k] ?? "") !== "" ? "configurado" : "AUSENTE", PHP_EOL;
             }
-            echo "WEBHOOK_SECRET_IFOOD: ", ($cfg["WEBHOOK_SECRET_IFOOD"] ?? "") !== "" ? "configurado" : "AUSENTE", PHP_EOL;
+            $writer = json_decode((string) getenv("WRITER_JSON"), true);
+            if (!is_array($writer) || empty($writer["project_id"]) || empty($writer["private_key"])) {
+              fwrite(STDERR, "WEBHOOK_WRITER_JSON ausente ou inválido\n");
+              exit(1);
+            }
+            file_put_contents(dirname($file) . "/webhook-writer.json", json_encode($writer));
+            $cfg["FIRESTORE_PROJECT"] = $writer["project_id"];
+            echo "FIRESTORE_PROJECT novo = ", $writer["project_id"], PHP_EOL;
             $out = "<?php\n\n// Gerado por Configure webhook receiver (webhook-community). Fora do docroot, chmod 600.\nreturn " . var_export($cfg, true) . ";\n";
             // Paths stay relative to the server folder: __DIR__ evaluated here would be the runner path.
             $out = str_replace(["\x27__DIR__/", "\x27" . dirname($file) . "/"], ["__DIR__ . \x27/", "__DIR__ . \x27/"], $out);
@@ -81,7 +93,7 @@ jobs:
             echo "WEBHOOK_RECEIVER_ENABLED=", $argv[2], PHP_EOL;
           ' "$work/config.php" "$ENABLED"
           php -l "$work/config.php" >/dev/null
-          lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit true; $opts cd '$HOME_DIR'; put '$work/config.php' -o config.php; chmod 600 config.php; mkdir -f spool; bye"
+          lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit true; $opts cd '$HOME_DIR'; mkdir -f -p secrets; put '$work/webhook-writer.json' -o secrets/webhook-writer.json; chmod 600 secrets/webhook-writer.json; put '$work/config.php' -o config.php; chmod 600 config.php; mkdir -f spool; bye"
           echo "--- pastas no servidor (nomes e permissões)"
           lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit false; $opts cd '$HOME_DIR'; pwd; ls -la; ls -la secrets/; ls -la spool/; bye" 2>&1 | awk '{print $1, $NF}' 
           rm -rf "$work"
