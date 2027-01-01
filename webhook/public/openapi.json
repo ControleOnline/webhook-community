@@ -3,7 +3,7 @@
   "info": {
     "title": "Controle Online — Webhooks",
     "version": "1.0.0",
-    "description": "Recebe os webhooks dos provedores, grava no Firebase e responde. O processamento é feito pelo worker, pela API."
+    "description": "Recebe os webhooks dos provedores integrados à Controle Online."
   },
   "servers": [
     {
@@ -26,16 +26,7 @@
         },
         "responses": {
           "202": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         }
       }
@@ -55,16 +46,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         }
       }
@@ -84,16 +66,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         }
       }
@@ -113,16 +86,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "parameters": [
@@ -152,16 +116,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         }
       }
@@ -181,16 +136,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         }
       },
@@ -201,7 +147,7 @@
             "description": "devolve hub.challenge"
           },
           "403": {
-            "description": "token errado"
+            "description": "recusado"
           }
         }
       }
@@ -221,16 +167,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         }
       },
@@ -241,7 +178,7 @@
             "description": "devolve hub.challenge"
           },
           "403": {
-            "description": "token errado"
+            "description": "recusado"
           }
         }
       }
@@ -261,16 +198,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         }
       }
@@ -290,16 +218,7 @@
         },
         "responses": {
           "202": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "parameters": [
@@ -329,23 +248,14 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         }
       }
     },
     "/transcription": {
       "post": {
-        "summary": "Retorno das transcrições de áudio (api-whisper, header x-whisper-token).",
+        "summary": "Retorno das transcrições de áudio.",
         "requestBody": {
           "required": true,
           "content": {
@@ -358,16 +268,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         }
       }
@@ -387,16 +288,7 @@
         },
         "responses": {
           "202": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "deprecated": true
@@ -417,16 +309,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "deprecated": true
@@ -447,16 +330,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "deprecated": true
@@ -477,16 +351,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "parameters": [
@@ -517,16 +382,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "deprecated": true
@@ -547,16 +403,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "deprecated": true
@@ -568,7 +415,7 @@
             "description": "devolve hub.challenge"
           },
           "403": {
-            "description": "token errado"
+            "description": "recusado"
           }
         },
         "deprecated": true
@@ -589,16 +436,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "deprecated": true
@@ -610,7 +448,7 @@
             "description": "devolve hub.challenge"
           },
           "403": {
-            "description": "token errado"
+            "description": "recusado"
           }
         },
         "deprecated": true
@@ -631,16 +469,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "deprecated": true
@@ -661,16 +490,7 @@
         },
         "responses": {
           "202": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "parameters": [
@@ -701,16 +521,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "deprecated": true
@@ -731,16 +542,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "deprecated": true
@@ -761,16 +563,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "deprecated": true
@@ -791,16 +584,7 @@
         },
         "responses": {
           "200": {
-            "description": "gravado no Firebase"
-          },
-          "401": {
-            "description": "assinatura inválida"
-          },
-          "413": {
-            "description": "corpo acima de 1 MB"
-          },
-          "503": {
-            "description": "não gravou; reenviar"
+            "description": "recebido"
           }
         },
         "deprecated": true

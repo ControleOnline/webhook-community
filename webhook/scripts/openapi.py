@@ -3,16 +3,13 @@
 import json
 import pathlib
 
-RESP = {
-    "401": {"description": "assinatura inválida"},
-    "413": {"description": "corpo acima de 1 MB"},
-    "503": {"description": "não gravou; reenviar"},
-}
+# Documentação pública: só o contrato mínimo, sem detalhes internos (Luiz 2027-01-01, integration#455).
+RESP = {}
 
 
 def post(summary, ok="200", params=()):
     op = {"summary": summary, "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object"}}}},
-          "responses": {ok: {"description": "gravado no Firebase"}, **RESP}}
+          "responses": {ok: {"description": "recebido"}, **RESP}}
     if params:
         op["parameters"] = [{"name": p, "in": "path", "required": True, "schema": {"type": "string"}} for p in params]
     return {"post": op}
@@ -21,7 +18,7 @@ def post(summary, ok="200", params=()):
 def meta(summary):
     item = post(summary)
     item["get"] = {"summary": "Handshake da Meta (hub.mode, hub.verify_token, hub.challenge).",
-                   "responses": {"200": {"description": "devolve hub.challenge"}, "403": {"description": "token errado"}}}
+                   "responses": {"200": {"description": "devolve hub.challenge"}, "403": {"description": "recusado"}}}
     return item
 
 
@@ -38,7 +35,7 @@ ROUTES = [
     ("/github", "/webhook/github", post("Eventos do GitHub.")),
     ("/asaas/return/{id}", "/webhook/asaas/return/{id}", post("Retorno de cobrança do Asaas.", "202", params=("id",))),
     ("/clicksign", "/webhook/clicksign", post("Eventos do Clicksign.")),
-    ("/transcription", "/webhook/transcription", post("Retorno das transcrições de áudio (api-whisper, header x-whisper-token).")),
+    ("/transcription", "/webhook/transcription", post("Retorno das transcrições de áudio.")),
 ]
 
 
@@ -52,7 +49,7 @@ paths["/github/webhook"] = legacy("/github", post("Eventos do GitHub."))
 paths["/oauth/github/notifications"] = legacy("/github", post("Notificações do GitHub."))
 
 spec = {"openapi": "3.1.0", "info": {"title": "Controle Online — Webhooks", "version": "1.0.0",
-        "description": "Recebe os webhooks dos provedores, grava no Firebase e responde. O processamento é feito pelo worker, pela API."},
+        "description": "Recebe os webhooks dos provedores integrados à Controle Online."},
         "servers": [{"url": "https://webhook.controleonline.com"}], "paths": paths}
 
 (pathlib.Path(__file__).resolve().parent.parent / "public" / "openapi.json").write_text(
