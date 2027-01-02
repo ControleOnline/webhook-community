@@ -1,0 +1,19 @@
+# Same documentation stack as api-community (entrypoint on /, Scalar on /docs). There are no resources: the
+# webhook routes are plain Symfony routes (config/routes/webhook.php) and App\OpenApi\WebhookDocumentation
+# lists them. Public docs never describe internals (storage, signatures, limits, error codes, tokens).
+api_platform:
+    title: Controle Online Webhooks
+    description: Endereços para os provedores enviarem notificações à Controle Online.
+    version: 1.0.0
+    show_webby: false
+    enable_re_doc: false
+    enable_scalar: true
+    enable_swagger_ui: false
+    formats:
+        jsonld: ["application/ld+json"]
+        json: ["application/json"]
+        html: ["text/html"]
+    mapping:
+        paths: []
+    graphql:
+        enabled: false

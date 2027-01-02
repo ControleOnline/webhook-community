@@ -12,6 +12,11 @@ on:
         default: "0"
         type: choice
         options: ["0", "1"]
+      app_providers:
+        description: "WEBHOOK_APP_PROVIDERS: providers answered by the Symfony app (ifood,99food,uber,whatsapp,whatsapp-cloud,github,asaas,clicksign,transcription,mercadolivre or *). Empty = keep the current value; 'none' = all back to the previous receiver"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -28,7 +33,7 @@ jobs:
     steps:
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: "8.5"
           coverage: none
       - name: Configurar
         env:
@@ -38,9 +43,12 @@ jobs:
           PROTOCOL: ${{ vars.WEBHOOK_DEPLOY_PROTOCOL || 'ftps' }}
           HOME_DIR: ${{ vars.WEBHOOK_DEPLOY_HOME || '.' }}
           ENABLED: ${{ inputs.enabled }}
+          APP_PROVIDERS: ${{ inputs.app_providers }}
           # iFood: the receiver checks the signature of the KEEPALIVE it answers. Comma separated, one per app.
           IFOOD_SECRET: ${{ secrets.WEBHOOK_SECRET_IFOOD }}
+          # GitHub and Clicksign deliveries are refused (503) without their secret: it is their only proof of origin.
           GITHUB_SECRET: ${{ secrets.WEBHOOK_SECRET_GITHUB }}
+          CLICKSIGN_SECRET: ${{ secrets.WEBHOOK_SECRET_CLICKSIGN }}
           VERIFY_TOKEN: ${{ secrets.WHATSAPP_CLOUD_VERIFY_TOKEN }}
           # One Firebase project per integration: service accounts that only create documents. Empty = not separated yet.
           WRITER_IFOOD: ${{ secrets.WEBHOOK_WRITER_IFOOD }}
@@ -76,7 +84,12 @@ jobs:
             $cfg["WEBHOOK_RECEIVER_ENABLED"] = $argv[2];
             $cfg["FIRESTORE_CREDENTIALS"] = $cfg["FIRESTORE_CREDENTIALS"] ?? "__DIR__/secrets/webhook-writer.json";
             $cfg["WEBHOOK_SPOOL_DIR"] = $cfg["WEBHOOK_SPOOL_DIR"] ?? "__DIR__/spool";
-            foreach (["WEBHOOK_SECRET_IFOOD" => "IFOOD_SECRET", "WEBHOOK_SECRET_GITHUB" => "GITHUB_SECRET", "WHATSAPP_CLOUD_VERIFY_TOKEN" => "VERIFY_TOKEN"] as $k => $e) {
+            $providers = trim((string) getenv("APP_PROVIDERS"));
+            if ($providers !== "") {
+              $cfg["WEBHOOK_APP_PROVIDERS"] = $providers === "none" ? "" : $providers;
+            }
+            echo "WEBHOOK_APP_PROVIDERS = ", ($cfg["WEBHOOK_APP_PROVIDERS"] ?? "") !== "" ? $cfg["WEBHOOK_APP_PROVIDERS"] : "(none: previous receiver)", PHP_EOL;
+            foreach (["WEBHOOK_SECRET_IFOOD" => "IFOOD_SECRET", "WEBHOOK_SECRET_GITHUB" => "GITHUB_SECRET", "WEBHOOK_SECRET_CLICKSIGN" => "CLICKSIGN_SECRET", "WHATSAPP_CLOUD_VERIFY_TOKEN" => "VERIFY_TOKEN"] as $k => $e) {
               if (trim((string) getenv($e)) !== "") {
                 $cfg[$k] = trim((string) getenv($e));
               }

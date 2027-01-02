@@ -1,4 +1,0 @@
-RewriteEngine On
-# Mantém o cabeçalho Authorization visível para o PHP.
-RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
-RewriteRule ^ index.php [L]

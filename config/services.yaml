@@ -1,0 +1,21 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: "../src/*"
+        exclude: "../src/Kernel.php"
+
+    App\Controller\:
+        resource: "../src/Controller"
+        tags: ["controller.service_arguments"]
+
+    App\OpenApi\WebhookDocumentation:
+        decorates: api_platform.openapi.factory
+        arguments: ['@.inner']
+
+    App\Webhook\Settings:
+        arguments:
+            $configFile: '%env(default::WEBHOOK_RECEIVER_CONFIG)%'
+            $projectDir: '%kernel.project_dir%'
