@@ -12,21 +12,25 @@ permissions:
 jobs:
   webhook:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      matrix:
-        php: ["8.1", "8.5"]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: ${{ matrix.php }}
+          # Same as the Locaweb site (PHP 8.5).
+          php-version: "8.5"
           coverage: none
-          extensions: curl, mbstring, openssl
+          extensions: ctype, curl, iconv, mbstring, openssl
           tools: composer:v2
-      - run: composer validate --strict --no-check-publish --no-check-lock webhook/composer.json
-      - name: Rotas expostas
-        run: php webhook/scripts/routes.php
+      # Not --strict: module pins are exact versions, like api-community.
+      - run: composer validate --no-check-publish
+      - run: composer install --no-interaction --no-progress --no-scripts
+      - name: Routes
+        run: APP_SECRET=ci php bin/console debug:router --env=test
       - run: sh webhook/scripts/test.sh
-      - name: Pacote monta
-        run: sh webhook/scripts/package.sh "$RUNNER_TEMP/pkg" && test -f "$RUNNER_TEMP/pkg/public_html/index.php"
+      - name: Package builds
+        run: |
+          sh webhook/scripts/package.sh "$RUNNER_TEMP/pkg"
+          test -f "$RUNNER_TEMP/pkg/public_html/index.php"
+          test -f "$RUNNER_TEMP/pkg/webhook-app/vendor/controleonline/integration/webhook-receiver/src/Receiver.php"
+          test -d "$RUNNER_TEMP/pkg/public_html/bundles/apiplatform"

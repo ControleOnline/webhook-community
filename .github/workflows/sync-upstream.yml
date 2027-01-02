@@ -25,9 +25,11 @@ jobs:
           token: ${{ secrets.SYNC_TOKEN || github.token }}
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: "8.5"
           coverage: none
-      - name: Merge api-community e receptor
+          extensions: ctype, curl, iconv, mbstring, openssl
+          tools: composer:v2
+      - name: Merge api-community and module pins
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
         run: |

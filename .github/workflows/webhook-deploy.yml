@@ -1,6 +1,8 @@
 name: Deploy webhook (Locaweb)
 
-# Só manual. Segredos WEBHOOK_* são do próprio repositório; nunca usar os segredos da organização.
+# Manual only. WEBHOOK_* secrets belong to this repository; never use the organization secrets.
+# Order keeps the host answering: the app folder first, the docroot switch last. Providers move to the app
+# one at a time with "Configure webhook receiver" (app_providers); until then they stay on the previous receiver.
 on:
   workflow_dispatch:
 
@@ -15,16 +17,18 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: "8.5"
           coverage: none
+          extensions: ctype, curl, iconv, mbstring, openssl
+          tools: composer:v2
       - run: sh webhook/scripts/test.sh
       - run: sh webhook/scripts/package.sh "$RUNNER_TEMP/pkg"
-      - name: Enviar
+      - name: Upload
         env:
           HOST: ${{ secrets.WEBHOOK_DEPLOY_HOST }}
           USER_NAME: ${{ secrets.WEBHOOK_DEPLOY_USER }}
@@ -33,17 +37,25 @@ jobs:
           HOME_DIR: ${{ vars.WEBHOOK_DEPLOY_HOME || '.' }}
         run: |
           set -eu
-          test -n "$HOST" && test -n "$USER_NAME" && test -n "$LFTP_PASSWORD" || { echo "Faltam os segredos WEBHOOK_DEPLOY_*"; exit 1; }
+          test -n "$HOST" && test -n "$USER_NAME" && test -n "$LFTP_PASSWORD" || { echo "Missing WEBHOOK_DEPLOY_* secrets"; exit 1; }
           case "$PROTOCOL" in
             ftps) url="ftp://$HOST"; opts="set ftp:ssl-force true; set ftp:ssl-protect-data true;" ;;
             sftp) url="sftp://$HOST"; opts="set sftp:auto-confirm yes;" ;;
-            *) echo "WEBHOOK_DEPLOY_PROTOCOL deve ser ftps ou sftp"; exit 1 ;;
+            *) echo "WEBHOOK_DEPLOY_PROTOCOL must be ftps or sftp"; exit 1 ;;
           esac
           sudo apt-get install -y -qq lftp >/dev/null
-          # Sem --delete: config.php, secrets/ e spool/ ficam no servidor.
-          lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit true; $opts mirror -R --no-perms '$RUNNER_TEMP/pkg' '$HOME_DIR'; bye"
-      - name: Conferir
+          pkg="$RUNNER_TEMP/pkg"
+          # 1. The app (no server state inside: config.php, secrets/ and spool/ live in <home>). var/ is the cache.
+          lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit true; set mirror:parallel-transfer-count 8; $opts cd '$HOME_DIR'; mirror -R --delete --no-perms --exclude-glob var/ '$pkg/webhook-app' webhook-app; bye"
+          lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit false; $opts cd '$HOME_DIR'; rm -r -f webhook-app/var/cache; bye"
+          # 2. Docs assets, then .htaccess and the switch (the only files the current traffic goes through).
+          lftp --env-password -u "$USER_NAME" "$url" -e "set cmd:fail-exit true; $opts cd '$HOME_DIR'; mirror -R --no-perms '$pkg/public_html/bundles' public_html/bundles; put '$pkg/public_html/.htaccess' -o public_html/.htaccess; put '$pkg/public_html/index.php' -o public_html/index.php; bye"
+      - name: Check
         if: vars.WEBHOOK_PUBLIC_URL != ''
         env:
           URL: ${{ vars.WEBHOOK_PUBLIC_URL }}
-        run: curl -fsS --retry 3 "$URL/" | grep -q '/webhook/ifood'
+        run: |
+          set -eu
+          curl -fsS --retry 3 -H 'Accept: application/ld+json' "$URL/" | jq -e '."@context"'
+          curl -fsS --retry 3 "$URL/docs.jsonopenapi" | jq -e '.paths["/ifood"].post'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/users")" = 404
