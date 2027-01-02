@@ -22,7 +22,8 @@ jobs:
           coverage: none
           extensions: ctype, curl, iconv, mbstring, openssl
           tools: composer:v2
-      - run: composer validate --strict --no-check-publish
+      # Not --strict: module pins are exact versions, like api-community.
+      - run: composer validate --no-check-publish
       - run: composer install --no-interaction --no-progress --no-scripts
       - name: Routes
         run: APP_SECRET=ci php bin/console debug:router --env=test
