@@ -6,7 +6,8 @@ cd "$root"
 test -f vendor/autoload.php || composer install --no-interaction --no-progress --no-scripts
 find bin config public src webhook -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
 php -l bin/console >/dev/null
-for f in webhook/scripts/*.sh; do sh -n "$f"; done
+# Each script with the shell of its shebang (sync-upstream.sh is bash).
+for f in webhook/scripts/*.sh; do case "$(head -1 "$f")" in *bash*) bash -n "$f" ;; *) sh -n "$f" ;; esac; done
 APP_SECRET=ci php bin/console lint:container --env=test >/dev/null
 php webhook/tests/webhook_test.php
 php webhook/tests/switch_test.php
